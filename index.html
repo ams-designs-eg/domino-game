@@ -206,16 +206,20 @@ svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke
 }
 .chain{
   position:absolute;left:50%;top:50%;
-  display:flex;flex-direction:column;align-items:center;gap:4px;
+  display:flex;align-items:center;gap:0;
   transform-origin:50% 50%;
   transform:translate(-50%,-50%) scale(1);
   will-change:transform;
   transform-style:preserve-3d;
   transition:transform .28s var(--ease-out);
 }
-.chain-row{display:flex;align-items:center;gap:2px}
-.flip{display:flex;transform:scaleX(-1)}
+
 .chain.is-dragging{transition:none}
+.chain.is-horizontal{flex-direction:row}
+.chain.is-vertical{flex-direction:column}
+.chain.is-vertical .end.is-target::after{
+  left:calc(100% + 8px);right:auto;bottom:auto;top:50%;transform:translateY(-50%);
+}
 
 /* tiles */
 .tile{
@@ -248,6 +252,7 @@ svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke
   z-index:-1;
 }
 .tile--h{width:var(--tile-w);height:var(--tile-h);flex-direction:row}
+.chain .tile--h{border-radius:6px}
 .tile--v{width:var(--tile-h);height:var(--tile-w);flex-direction:column}
 .tile__half{
   flex:1;display:grid;
@@ -1319,11 +1324,13 @@ svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke
     for (var i = 0; i < 9; i++) out += '<i class="pip' + (on[i] ? '' : ' pip--off') + '"></i>';
     return '<span class="tile__half">' + out + '</span>';
   }
-  function chainTileHTML(c, drop, flip) {
-    var vertical = c.a === c.b;
-    var inner = '<div class="tile tile--' + (vertical ? 'v' : 'h') + (drop ? ' tile--drop' : '') + '" data-chain="' + c.id + '">' +
+  /* along a vertical chain a tile stands upright (halves stacked) and doubles lie
+     crosswise; along a horizontal chain it is the other way round */
+  function chainTileHTML(c, drop, chainVertical) {
+    var dbl = c.a === c.b;
+    var orient = chainVertical ? (dbl ? 'h' : 'v') : (dbl ? 'v' : 'h');
+    return '<div class="tile tile--' + orient + (drop ? ' tile--drop' : '') + '" data-chain="' + c.id + '">' +
       halfHTML(c.a) + '<span class="tile__div"></span>' + halfHTML(c.b) + '</div>';
-    return flip ? '<div class="flip">' + inner + '</div>' : inner;
   }
   function chainTileHTMLOld(c, drop) {
     var vertical = c.a === c.b;
@@ -1416,7 +1423,7 @@ svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke
     var natural = chain.offsetWidth || 1;
     var naturalH = chain.offsetHeight || 1;
     var k = Math.min(availW / natural, availH / naturalH, 1.55);
-    view.fit = Math.max(0.32, Math.min(1.25, k));
+    view.fit = Math.max(0.22, Math.min(1.5, k));
     applyView();
   }
   function applyView() {
@@ -1455,29 +1462,20 @@ svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke
     for (var bi = 0; bi < Math.min(oppN, 7); bi++) bt += '<i class="back-tile"></i>';
     els.oppTiles.innerHTML = bt;
 
-    /* chain: wrapped into rows (a snake) so the whole line stays readable on a phone */
+    /* chain: one continuous line. Portrait lays it down the table, landscape
+       lays it across, so the whole chain stays visible at a readable size. */
     var last = state.lastPlay;
-    var cells = [];
-    if (L !== null) cells.push({ chip: 'L', val: L });
+    var box = els.chainScroll;
+    var chainVertical = box.clientHeight > box.clientWidth * 1.05;
+    els.chain.classList.toggle('is-vertical', chainVertical);
+    els.chain.classList.toggle('is-horizontal', !chainVertical);
+    var html = '';
+    if (L !== null) html += endHTML('L', L);
     state.chain.forEach(function (c, i) {
       var isLast = last && last.tileId === c.id && i === (last.end === 'L' ? 0 : state.chain.length - 1);
-      cells.push({ tile: c, drop: !!isLast });
+      html += chainTileHTML(c, !!isLast, chainVertical);
     });
-    if (R !== null) cells.push({ chip: 'R', val: R });
-
-    var availW = (els.chainScroll.clientWidth || 360) - 8;
-    var perRow = Math.max(3, Math.floor(availW / 60));
-    var html = '';
-    for (var r = 0; r * perRow < cells.length; r++) {
-      var reversed = r % 2 === 1;
-      var rowHTML = '';
-      for (var c2 = r * perRow; c2 < Math.min(cells.length, (r + 1) * perRow); c2++) {
-        var cell = cells[c2];
-        if (cell.chip) rowHTML += endHTML(cell.chip, cell.val);
-        else rowHTML += chainTileHTML(cell.tile, cell.drop, reversed);
-      }
-      html += '<div class="chain-row' + (reversed ? ' is-rev' : '') + '"' + (reversed ? ' style="flex-direction:row-reverse"' : '') + '>' + rowHTML + '</div>';
-    }
+    if (R !== null) html += endHTML('R', R);
     els.chain.innerHTML = html;
     if (last && last.end !== 'start') {
       els.board.classList.remove('is-dropping');
