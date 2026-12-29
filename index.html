@@ -1696,8 +1696,9 @@ svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke
 
   /* ---------------- boot ---------------- */
   function boot() {
-    probeImage(els.cpuAvatar, ['assets/avatar.jpg', 'assets/avatar.png', 'assets/avatar.jpeg'], 'has-img');
-    probeImage(els.heroAvatar, ['assets/avatar.jpg', 'assets/avatar.png', 'assets/avatar.jpeg'], 'has-img');
+    var AVATARS = ['assets/avatar.jpg', 'assets/cpu-avatar.jpg', 'assets/avatar.png', 'assets/avatar.jpeg'];
+    probeImage(els.cpuAvatar, AVATARS, 'has-img');
+    probeImage(els.heroAvatar, AVATARS, 'has-img');
     probeImage(els.hero, ['assets/hero.jpg', 'assets/hero.png', 'assets/hero.jpeg'], 'has-img', '--hero-img');
 
     var saved = load();
