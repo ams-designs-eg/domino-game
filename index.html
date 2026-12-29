@@ -147,6 +147,12 @@ svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke
   background-image:radial-gradient(circle at 32% 26%, #ffe3b4, #d9a556 58%, #8b6023);
 }
 .avatar--me svg{width:20px;height:20px;stroke-width:1.8}
+/* two-player mode: the second seat is not the computer, so no photo of Ahmed */
+.player--cpu.no-photo .avatar--cpu{
+  background-image:radial-gradient(circle at 32% 26%, #ffe3b4, #d9a556 58%, #8b6023) !important;
+  color:#241a05;
+}
+.player--cpu.no-photo .avatar--cpu span{opacity:1}
 .avatar span{transition:opacity .3s}
 .avatar.has-img{color:transparent}
 .avatar.has-img span,.avatar.has-img svg{opacity:0}
@@ -1357,6 +1363,7 @@ svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke
     els.nameCpu.textContent = nameOf(1);
     els.boneyardCount.textContent = ar(state.boneyard.length);
     els.boneyard.style.opacity = state.boneyard.length ? '1' : '.45';
+    els.playerCpu.classList.toggle('no-photo', state.mode === 'two');
     els.playerMe.classList.toggle('is-active', state.phase === 'playing' && state.turn === 0);
     els.playerCpu.classList.toggle('is-active', state.phase === 'playing' && state.turn === 1);
     els.dotsMe.innerHTML = dotsHTML(counts[0]);
