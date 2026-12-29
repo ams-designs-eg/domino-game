@@ -24,8 +24,8 @@
   --mint-2:#12b883;
   --gold:#f0cd8c;
   --gold-2:#c99a45;
-  --tile-w:84px;
-  --tile-h:42px;
+  --tile-w:64px;
+  --tile-h:32px;
   --ease:cubic-bezier(.22,.9,.24,1);
   --ease-out:cubic-bezier(.16,1,.3,1);
   --glass:linear-gradient(160deg, rgba(255,255,255,.075), rgba(255,255,255,.02));
@@ -160,8 +160,10 @@ svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke
 /* ---------------- board ---------------- */
 .board{
   position:relative;
-  margin:0 12px;
-  border-radius:var(--radius);
+  margin:0 8px;
+  border-radius:18px;
+  perspective:1200px;
+  perspective-origin:50% 42%;
   overflow:hidden;
   background:linear-gradient(180deg, rgba(17,38,46,.94) 0%, rgba(8,20,26,.97) 100%);
   border:1px solid rgba(255,255,255,.07);
@@ -198,31 +200,52 @@ svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke
 .opp-strip__label b{color:var(--ink)}
 .chain-scroll{
   position:relative;z-index:2;flex:1;min-height:0;
-  overflow-x:auto;overflow-y:hidden;
-  display:flex;align-items:center;
-  scrollbar-width:none;
-  -webkit-overflow-scrolling:touch;
-  scroll-behavior:smooth;
-  -webkit-mask-image:linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
-  mask-image:linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+  overflow:hidden;
+  touch-action:none;
+  transform-style:preserve-3d;
 }
-.chain-scroll::-webkit-scrollbar{display:none}
 .chain{
-  display:flex;align-items:center;gap:3px;
-  padding:8px 16px 14px;margin:auto;
+  position:absolute;left:50%;top:50%;
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  transform-origin:50% 50%;
+  transform:translate(-50%,-50%) scale(1);
+  will-change:transform;
+  transform-style:preserve-3d;
+  transition:transform .28s var(--ease-out);
 }
+.chain-row{display:flex;align-items:center;gap:2px}
+.flip{display:flex;transform:scaleX(-1)}
+.chain.is-dragging{transition:none}
 
 /* tiles */
 .tile{
   position:relative;flex:0 0 auto;
-  border-radius:9px;
-  background:linear-gradient(158deg, #fffdf7 0%, #f8f2e4 44%, #e8ddc6 100%);
+  border-radius:7px;
+  background:
+    linear-gradient(158deg, #fffdf8 0%, #f9f4e8 40%, #ece2cd 72%, #ded2b8 100%);
   box-shadow:
-    0 7px 16px rgba(0,0,0,.5),
-    0 1px 0 rgba(255,255,255,.95) inset,
-    0 -2px 7px rgba(150,130,95,.4) inset;
+    0 1px 0 rgba(255,255,255,.98) inset,
+    0 -1px 3px rgba(150,130,95,.45) inset,
+    0 2px 0 rgba(120,104,76,.55),
+    0 5px 10px rgba(0,0,0,.42),
+    0 12px 22px rgba(0,0,0,.3);
   display:flex;
-  transition:transform .22s var(--ease), box-shadow .22s var(--ease), filter .25s var(--ease);
+  transform:translateZ(0);
+  transition:transform .2s var(--ease), box-shadow .2s var(--ease), filter .25s var(--ease);
+}
+/* gloss + soft reflection */
+.tile::after{
+  content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:
+    linear-gradient(150deg, rgba(255,255,255,.85) 0%, rgba(255,255,255,.16) 26%, rgba(255,255,255,0) 46%),
+    radial-gradient(120% 60% at 78% 8%, rgba(255,255,255,.5), transparent 55%);
+  mix-blend-mode:screen;
+}
+.tile::before{
+  content:'';position:absolute;left:8%;right:8%;bottom:-6px;height:8px;border-radius:50%;
+  background:radial-gradient(closest-side, rgba(0,0,0,.45), transparent 78%);
+  filter:blur(2px);
+  z-index:-1;
 }
 .tile--h{width:var(--tile-w);height:var(--tile-h);flex-direction:row}
 .tile--v{width:var(--tile-h);height:var(--tile-w);flex-direction:column}
@@ -242,11 +265,19 @@ svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke
   box-shadow:inset 0 -1px 1.5px rgba(0,0,0,.75), 0 1px 0 rgba(255,255,255,.8);
 }
 .pip--off{opacity:0}
-.tile--drop{animation:tileDrop .36s var(--ease-out) both}
+.tile--drop{animation:tileDrop .42s var(--ease-out) both}
 @keyframes tileDrop{
-  0%{transform:translateY(-14px) scale(.84) rotate(-2.5deg);opacity:0}
-  60%{opacity:1}
+  0%{transform:translateY(-22px) translateZ(40px) scale(.82) rotateX(-18deg);opacity:0}
+  55%{opacity:1}
+  75%{transform:translateY(2px) translateZ(0) scale(1.03) rotateX(2deg)}
   100%{transform:none;opacity:1}
+}
+/* a small camera breath when a tile lands */
+.board.is-dropping .chain{animation:camBreath .5s var(--ease-out)}
+@keyframes camBreath{
+  0%{filter:brightness(1)}
+  35%{filter:brightness(1.06)}
+  100%{filter:brightness(1)}
 }
 
 /* chain ends */
@@ -269,7 +300,26 @@ svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke
 @keyframes endPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
 .end.is-target::after{
   content:'حط هنا';
-  position:absolute;bottom:-17px;font-size:9px;font-weight:800;color:var(--gold);white-space:nowrap;
+  position:absolute;bottom:-15px;font-size:8.5px;font-weight:800;color:var(--gold);white-space:nowrap;
+  text-shadow:0 1px 4px rgba(0,0,0,.8);
+}
+.end.is-hover{
+  transform:scale(1.22);
+  box-shadow:0 0 0 3px rgba(49,224,163,.55), 0 0 26px rgba(49,224,163,.55), inset 0 1px 0 rgba(255,255,255,.8);
+  background:linear-gradient(160deg,#c9ffe9,#3ee6ae 60%,#1cc48e);
+}
+.board.is-dragging .chain{filter:saturate(.92) brightness(.94)}
+
+/* the tile that follows the finger */
+.drag-ghost{
+  position:fixed;left:0;top:0;z-index:90;pointer-events:none;
+  margin:0;
+  will-change:transform;
+  box-shadow:
+    0 1px 0 rgba(255,255,255,.98) inset,
+    0 10px 18px rgba(0,0,0,.5),
+    0 24px 40px rgba(0,0,0,.45);
+  transform-origin:50% 60%;
 }
 
 /* boneyard */
@@ -348,10 +398,13 @@ svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke
 }
 .hand::-webkit-scrollbar{display:none}
 .hand .tile{
-  --tile-h:clamp(34px, calc((100vw - 60px) / 7.6), 48px);
+  --tile-h:clamp(30px, calc((100vw - 56px) / 8), 40px);
   --tile-w:calc(var(--tile-h) * 2);
-  cursor:pointer;
+  cursor:grab;
+  touch-action:none;
+  -webkit-user-select:none;user-select:none;
 }
+.hand .tile.is-lifted{opacity:.32;transform:translateY(6px) scale(.94)}
 .hand .tile.is-playable{box-shadow:
     0 7px 16px rgba(0,0,0,.5),
     0 1px 0 rgba(255,255,255,.95) inset,
@@ -1212,7 +1265,7 @@ svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke
   };
 });
 
-/* دومينو مصري — الواجهة والتفاعل */
+/* دومينو مصري — الواجهة والتفاعل (سحب وإفلات + عرض كامل للرصة) */
 (function () {
   'use strict';
 
@@ -1220,16 +1273,17 @@ svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke
   var STORE = 'domino-eg-v2';
 
   var state = null;
-  var selected = null;      /* { id, ends } waiting for an end pick */
+  var selected = null;      /* { id, ends } حجر مختار باللمس وبينتظر اختيار الطرف */
   var soundOn = true;
   var cpuBusy = false;
   var toastTimer = null;
-  var startShown = false;
+  var drag = null;          /* السحب الحالي */
+  var view = { fit: 1, zoom: 1, panX: 0, panY: 0 };
 
   var $ = function (id) { return document.getElementById(id); };
   var els = {
     board: $('board'), chain: $('chain'), chainScroll: $('chain-scroll'),
-    hand: $('hand'), statusbar: document.querySelector('.statusbar'),
+    hand: $('hand'), statusbar: $('statusbar'),
     statusText: $('status-text'), action: $('btn-action'),
     boneyard: $('boneyard'), boneyardCount: $('boneyard-count'),
     roundNum: $('round-num'), targetNum: $('target-num'),
@@ -1254,9 +1308,7 @@ svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke
   /* ---------------- helpers ---------------- */
   var AR = '٠١٢٣٤٥٦٧٨٩';
   function ar(n) {
-    return String(n).split('').map(function (c) {
-      return /[0-9]/.test(c) ? AR[+c] : c;
-    }).join('');
+    return String(n).split('').map(function (c) { return /[0-9]/.test(c) ? AR[+c] : c; }).join('');
   }
   var PIPS = { 0: [], 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 
@@ -1267,7 +1319,13 @@ svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke
     for (var i = 0; i < 9; i++) out += '<i class="pip' + (on[i] ? '' : ' pip--off') + '"></i>';
     return '<span class="tile__half">' + out + '</span>';
   }
-  function chainTileHTML(c, drop) {
+  function chainTileHTML(c, drop, flip) {
+    var vertical = c.a === c.b;
+    var inner = '<div class="tile tile--' + (vertical ? 'v' : 'h') + (drop ? ' tile--drop' : '') + '" data-chain="' + c.id + '">' +
+      halfHTML(c.a) + '<span class="tile__div"></span>' + halfHTML(c.b) + '</div>';
+    return flip ? '<div class="flip">' + inner + '</div>' : inner;
+  }
+  function chainTileHTMLOld(c, drop) {
     var vertical = c.a === c.b;
     return '<div class="tile tile--' + (vertical ? 'v' : 'h') + (drop ? ' tile--drop' : '') + '" data-chain="' + c.id + '">' +
       halfHTML(c.a) + '<span class="tile__div"></span>' + halfHTML(c.b) + '</div>';
@@ -1331,7 +1389,7 @@ svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke
     if (!soundOn) return;
     if (kind === 'place') { clack(0.05, 2400, 0.55); tone(540, 0.07, { type: 'triangle', gain: 0.05, to: 380 }); }
     else if (kind === 'draw') { clack(0.04, 1300, 0.4); tone(300, 0.09, { type: 'sine', gain: 0.045, to: 240 }); }
-    else if (kind === 'pick') { tone(700, 0.05, { gain: 0.04 }); }
+    else if (kind === 'pick') { tone(760, 0.045, { gain: 0.035 }); clack(0.02, 3200, 0.2); }
     else if (kind === 'pass') { tone(240, 0.14, { type: 'sine', gain: 0.05, to: 180 }); }
     else if (kind === 'nope') { tone(150, 0.12, { type: 'square', gain: 0.03 }); }
     else if (kind === 'win') { [523, 659, 784].forEach(function (f, i) { tone(f, 0.22, { delay: i * 0.1, gain: 0.075, type: 'triangle' }); }); }
@@ -1348,13 +1406,32 @@ svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke
     toastTimer = setTimeout(function () { els.toast.classList.remove('is-on'); }, 1900);
   }
 
+  /* ---------------- chain view: fit / zoom / pan ---------------- */
+  function fitChain() {
+    var wrap = els.chainScroll, chain = els.chain;
+    if (!wrap || !chain) return;
+    chain.style.transform = 'translate(-50%,-50%) scale(1) translate(0px,0px)';
+    var availW = wrap.clientWidth - 14;
+    var availH = wrap.clientHeight - 10;
+    var natural = chain.offsetWidth || 1;
+    var naturalH = chain.offsetHeight || 1;
+    var k = Math.min(availW / natural, availH / naturalH, 1.55);
+    view.fit = Math.max(0.32, Math.min(1.25, k));
+    applyView();
+  }
+  function applyView() {
+    var s = view.fit * view.zoom;
+    els.chain.style.transform =
+      'translate(-50%,-50%) translate(' + view.panX + 'px,' + view.panY + 'px) scale(' + s.toFixed(4) + ')';
+  }
+  function resetView() { view.zoom = 1; view.panX = 0; view.panY = 0; applyView(); }
+
   /* ---------------- rendering ---------------- */
   function render() {
     if (!state) return;
     var counts = E.tileCounts(state);
     var L = E.leftEnd(state), R = E.rightEnd(state);
 
-    /* hud */
     els.roundNum.textContent = ar(state.round);
     els.targetNum.textContent = ar(state.target);
     els.scoreMe.textContent = ar(state.scores[0]);
@@ -1369,35 +1446,51 @@ svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke
     els.dotsMe.innerHTML = dotsHTML(counts[0]);
     els.dotsCpu.innerHTML = dotsHTML(counts[1]);
 
-    /* the other player's hand, face down: public information only */
     var viewP = state.mode === 'two' ? state.turn : 0;
     var oppP = 1 - viewP;
     var oppN = counts[oppP];
-    els.oppLabel.innerHTML = state.mode === 'two'
-      ? 'أحجار ' + nameOf(oppP) + ' <b>' + ar(oppN) + '</b>'
-      : 'أحجار ' + nameOf(1) + ' <b>' + ar(oppN) + '</b>';
+    els.oppLabel.innerHTML = (state.mode === 'two' ? 'أحجار ' + nameOf(oppP) : 'أحجار ' + nameOf(1)) +
+      ' <b>' + ar(oppN) + '</b>';
     var bt = '';
     for (var bi = 0; bi < Math.min(oppN, 7); bi++) bt += '<i class="back-tile"></i>';
     els.oppTiles.innerHTML = bt;
 
-    /* chain */
+    /* chain: wrapped into rows (a snake) so the whole line stays readable on a phone */
     var last = state.lastPlay;
-    var html = '';
-    if (L !== null) html += endHTML('L', L);
+    var cells = [];
+    if (L !== null) cells.push({ chip: 'L', val: L });
     state.chain.forEach(function (c, i) {
       var isLast = last && last.tileId === c.id && i === (last.end === 'L' ? 0 : state.chain.length - 1);
-      html += chainTileHTML(c, !!isLast);
+      cells.push({ tile: c, drop: !!isLast });
     });
-    if (R !== null) html += endHTML('R', R);
-    els.chain.innerHTML = html;
+    if (R !== null) cells.push({ chip: 'R', val: R });
 
-    /* hand: in cpu mode always the player's own tiles, in two-player mode
-       whoever's turn it is (the other hand stays hidden) */
-    var viewPlayer = state.mode === 'two' ? state.turn : 0;
+    var availW = (els.chainScroll.clientWidth || 360) - 8;
+    var perRow = Math.max(3, Math.floor(availW / 60));
+    var html = '';
+    for (var r = 0; r * perRow < cells.length; r++) {
+      var reversed = r % 2 === 1;
+      var rowHTML = '';
+      for (var c2 = r * perRow; c2 < Math.min(cells.length, (r + 1) * perRow); c2++) {
+        var cell = cells[c2];
+        if (cell.chip) rowHTML += endHTML(cell.chip, cell.val);
+        else rowHTML += chainTileHTML(cell.tile, cell.drop, reversed);
+      }
+      html += '<div class="chain-row' + (reversed ? ' is-rev' : '') + '"' + (reversed ? ' style="flex-direction:row-reverse"' : '') + '>' + rowHTML + '</div>';
+    }
+    els.chain.innerHTML = html;
+    if (last && last.end !== 'start') {
+      els.board.classList.remove('is-dropping');
+      void els.board.offsetWidth;
+      els.board.classList.add('is-dropping');
+    }
+    fitChain();
+
+    /* hand */
     var human = isHumanTurn();
     var playable = {};
     if (human) E.legalMoves(state, state.turn).forEach(function (m) { playable[m.tileId] = 1; });
-    var hand = state.hands[viewPlayer].slice().sort(function (a, b) {
+    var hand = state.hands[viewP].slice().sort(function (a, b) {
       var ta = E.tile(a), tb = E.tile(b);
       return ta.a - tb.a || ta.b - tb.b;
     });
@@ -1410,7 +1503,6 @@ svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke
     els.hand.innerHTML = hh || '<div class="hand-empty">مفيش أحجار</div>';
 
     renderStatus();
-    scrollToEnd();
     save();
   }
 
@@ -1419,7 +1511,6 @@ svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke
     for (var i = 0; i < 7; i++) out += '<i class="' + (i < n ? 'on' : '') + '"></i>';
     return out;
   }
-
   function endHTML(end, val) {
     var isTarget = !!(selected && selected.ends.indexOf(end) >= 0);
     return '<button class="end' + (isTarget ? ' is-target' : '') + '" data-end="' + end + '"' +
@@ -1428,18 +1519,13 @@ svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke
 
   function renderStatus() {
     var txt = '', tone = '';
-    if (state.phase === 'roundOver' || state.phase === 'matchOver') {
-      txt = 'خلصت الجولة'; tone = 'is-idle';
-    } else if (isHumanTurn()) {
-      var can = E.canPlay(state, state.turn);
-      if (can) {
-        txt = selected ? 'اختار الطرف اللي عايز تلعب عليه' : (state.mode === 'two' ? 'دور ' + nameOf(state.turn) + ' — العب حجر' : 'دورك — دوس على حجر');
+    if (state.phase === 'roundOver' || state.phase === 'matchOver') { txt = 'خلصت الجولة'; tone = 'is-idle'; }
+    else if (isHumanTurn()) {
+      if (E.canPlay(state, state.turn)) {
+        txt = selected ? 'اختار الطرف اللي عايز تلعب عليه' : 'اسحب حجر وحطه على طرف الرصة';
         tone = '';
-      } else if (state.boneyard.length) {
-        txt = 'مش قادر تلعب — اسحب من المخزن'; tone = '';
-      } else {
-        txt = 'مش قادر — عدّي الدور'; tone = '';
-      }
+      } else if (state.boneyard.length) { txt = 'مش قادر تلعب — اسحب من المخزن'; tone = ''; }
+      else { txt = 'مش قادر — عدّي الدور'; tone = ''; }
     } else {
       txt = state.mode === 'cpu' ? 'أحمد بيفكر…' : 'دور ' + nameOf(state.turn);
       tone = 'is-cpu';
@@ -1448,7 +1534,6 @@ svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke
     els.statusbar.classList.remove('is-cpu', 'is-idle');
     if (tone) els.statusbar.classList.add(tone);
 
-    /* two ends fit: offer the choice right above the hand */
     var choosing = !!(selected && state.phase === 'playing' && isHumanTurn());
     els.chooser.hidden = !choosing;
     els.statusbar.style.display = choosing ? 'none' : '';
@@ -1457,22 +1542,9 @@ svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke
       els.chooseRVal.textContent = ar(E.rightEnd(state));
     }
 
-    /* action pill */
     var showAction = state.phase === 'playing' && isHumanTurn() && !E.canPlay(state, state.turn);
     els.action.hidden = !showAction;
-    if (showAction) {
-      els.action.textContent = state.boneyard.length ? 'اسحب من المخزن' : 'عدّي الدور';
-    }
-  }
-
-  function scrollToEnd() {
-    var last = state.lastPlay;
-    if (!last) return;
-    requestAnimationFrame(function () {
-      var sc = els.chainScroll;
-      if (last.end === 'L') sc.scrollLeft = 0;
-      else sc.scrollLeft = sc.scrollWidth;
-    });
+    if (showAction) els.action.textContent = state.boneyard.length ? 'اسحب من المخزن' : 'عدّي الدور';
   }
 
   /* ---------------- game flow ---------------- */
@@ -1480,10 +1552,11 @@ svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke
     state = E.newGame({ mode: mode });
     selected = null;
     cpuBusy = false;
+    resetView();
     hideStart();
     hideSheet(els.sheetRound);
     render();
-    if (state.turn === 1) cpuTurn();
+    if (state.mode === 'cpu' && state.turn === 1) cpuTurn();
   }
 
   function place(tileId, end) {
@@ -1492,8 +1565,7 @@ svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke
     if (!res.ok) {
       if (res.reason === 'choose-end') {
         selected = { id: tileId, ends: res.ends };
-        sfx('pick');
-        render();
+        sfx('pick'); render();
         return;
       }
       sfx('nope');
@@ -1501,16 +1573,13 @@ svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke
     }
     selected = null;
     sfx('place');
-    buzz(10);
+    buzz(9);
     render();
     afterMove();
   }
 
   function afterMove() {
-    if (state.phase !== 'playing') {
-      setTimeout(showRoundSheet, 480);
-      return;
-    }
+    if (state.phase !== 'playing') { setTimeout(showRoundSheet, 460); return; }
     if (state.mode === 'cpu' && state.turn === 1) cpuTurn();
   }
 
@@ -1525,7 +1594,7 @@ svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke
         if (state.boneyard.length) {
           var d = E.draw(state, 1);
           if (d.ok) { sfx('draw'); render(); }
-          setTimeout(step, 380);
+          setTimeout(step, 340);
           return;
         }
         var p = E.pass(state, 1);
@@ -1535,57 +1604,175 @@ svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke
         return;
       }
       var mv = E.aiMove(state, 1);
-      if (!mv) {
-        E.pass(state, 1);
-        render();
-        cpuBusy = false;
-        afterMove();
-        return;
-      }
+      if (!mv) { E.pass(state, 1); render(); cpuBusy = false; afterMove(); return; }
       E.play(state, 1, mv.tileId, mv.end);
       sfx('place');
       render();
       cpuBusy = false;
       afterMove();
-    }, 620);
+    }, 560);
   }
 
-  function onTileTap(id, el) {
-    if (state.phase !== 'playing') return;
-    if (!isHumanTurn()) { toast('استنى دورك'); return; }
-    if (selected && selected.id === id) { selected = null; render(); return; }
+  function nudge(el) {
+    if (!el) return;
+    el.classList.remove('nudge');
+    void el.offsetWidth;
+    el.classList.add('nudge');
+  }
+
+  /* ---------------- drag & drop from the hand ---------------- */
+  function endChip(end) { return els.chain.querySelector('.end[data-end="' + end + '"]'); }
+
+  function showDropTargets(ends) {
+    els.board.classList.add('is-dragging');
+    ends.forEach(function (end) {
+      var chip = endChip(end);
+      if (chip) { chip.classList.add('is-target'); chip.disabled = false; }
+    });
+  }
+  function clearDropTargets() {
+    els.board.classList.remove('is-dragging');
+    Array.prototype.forEach.call(els.chain.querySelectorAll('.end'), function (chip) {
+      chip.classList.remove('is-target', 'is-hover');
+      chip.disabled = true;
+    });
+  }
+  function setHover(end) {
+    Array.prototype.forEach.call(els.chain.querySelectorAll('.end'), function (chip) {
+      chip.classList.toggle('is-hover', !!end && chip.getAttribute('data-end') === end);
+    });
+  }
+  function hitEnd(x, y) {
+    if (!drag) return null;
+    var best = null;
+    drag.ends.forEach(function (end) {
+      var chip = endChip(end);
+      if (!chip) return;
+      var r = chip.getBoundingClientRect();
+      var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      var d = Math.hypot(x - cx, y - cy);
+      if (!best || d < best.d) best = { end: end, d: d };
+    });
+    return best && best.d < 105 ? best.end : null;
+  }
+
+  function onHandPointerDown(ev) {
+    if (drag) return;
+    if (!isHumanTurn()) return;
+    var el = ev.target.closest ? ev.target.closest('.hand .tile') : null;
+    if (!el) return;
+    var id = el.getAttribute('data-id');
     var ends = E.endsFor(state, state.turn, id);
     if (!ends.length) {
-      sfx('nope');
-      if (el) { el.classList.remove('nudge'); void el.offsetWidth; el.classList.add('nudge'); }
+      sfx('nope'); nudge(el);
       toast('الحجر ده مش بيتلعب على أي طرف');
       return;
     }
-    if (ends.length === 1) { place(id, ends[0]); return; }
-    selected = { id: id, ends: ends };
+    ev.preventDefault();
+    var r = el.getBoundingClientRect();
+    var ghost = el.cloneNode(true);
+    ghost.classList.add('drag-ghost');
+    ghost.style.width = r.width + 'px';
+    ghost.style.height = r.height + 'px';
+    ghost.style.left = '0px';
+    ghost.style.top = '0px';
+    ghost.style.transform = 'translate3d(' + (r.left + r.width / 2 - r.width / 2) + 'px,' + (r.top + r.height / 2 - r.height / 2) + 'px,0) scale(1.02)';
+    document.body.appendChild(ghost);
+    el.classList.add('is-lifted');
+    drag = {
+      id: id, el: el, ghost: ghost, ends: ends, w: r.width, h: r.height,
+      x0: ev.clientX, y0: ev.clientY, x: ev.clientX, y: ev.clientY,
+      moved: false, end: null, pid: ev.pointerId, raf: 0
+    };
+    showDropTargets(ends);
     sfx('pick');
-    render();
+    buzz(6);
+    document.addEventListener('pointermove', onHandPointerMove, { passive: false });
+    document.addEventListener('pointerup', onHandPointerUp);
+    document.addEventListener('pointercancel', onHandPointerUp);
   }
 
-  function onAction() {
-    if (!isHumanTurn()) return;
-    var p = state.turn;
-    if (E.canPlay(state, p)) { toast('عندك حجر ينفع تلعبه'); return; }
-    if (state.boneyard.length) {
-      var r = E.draw(state, p);
-      if (r.ok) {
-        sfx('draw');
-        render();
-        if (E.canPlay(state, p)) toast('سحبت حجر ينفع — العبه');
-      }
+  function onHandPointerMove(ev) {
+    if (!drag || ev.pointerId !== drag.pid) return;
+    ev.preventDefault();
+    drag.x = ev.clientX; drag.y = ev.clientY;
+    if (!drag.moved && Math.hypot(drag.x - drag.x0, drag.y - drag.y0) > 7) drag.moved = true;
+    if (drag.raf) return;
+    drag.raf = requestAnimationFrame(function () {
+      if (!drag) return;
+      drag.raf = 0;
+      var g = drag.ghost;
+      g.style.transform = 'translate3d(' + (drag.x - drag.w / 2) + 'px,' + (drag.y - drag.h * 0.62) + 'px,0) scale(1.07) rotate(-3deg)';
+      var e = hitEnd(drag.x, drag.y);
+      if (e !== drag.end) { drag.end = e; setHover(e); if (e) { sfx('tap'); buzz(4); } }
+    });
+  }
+
+  function onHandPointerUp(ev) {
+    if (!drag || (ev && ev.pointerId !== drag.pid)) return;
+    document.removeEventListener('pointermove', onHandPointerMove);
+    document.removeEventListener('pointerup', onHandPointerUp);
+    document.removeEventListener('pointercancel', onHandPointerUp);
+    var d = drag;
+    drag = null;
+    if (d.raf) cancelAnimationFrame(d.raf);
+    clearDropTargets();
+    if (d.ghost && d.ghost.parentNode) d.ghost.parentNode.removeChild(d.ghost);
+    if (d.el) d.el.classList.remove('is-lifted');
+
+    if (d.end) { place(d.id, d.end); return; }
+    if (!d.moved) {
+      /* a plain tap still works: one end plays straight away, two ends ask */
+      if (d.ends.length === 1) { place(d.id, d.ends[0]); return; }
+      selected = { id: d.id, ends: d.ends };
+      sfx('pick');
+      render();
       return;
     }
-    var pr = E.pass(state, p);
-    if (pr.ok) {
-      sfx('pass');
-      render();
-      if (state.phase !== 'playing') { setTimeout(showRoundSheet, 420); return; }
-      afterMove();
+    sfx('nope');
+    toast('حط الحجر على طرف من الرصة');
+  }
+
+  /* ---------------- board gestures: pinch zoom, pan, double tap ---------------- */
+  var gesture = { pts: new Map(), startDist: 0, startZoom: 1, lastTap: 0, panning: false, px: 0, py: 0 };
+  function boardPointerDown(ev) {
+    if (ev.target.closest && ev.target.closest('.end')) return;
+    gesture.pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    if (gesture.pts.size === 2) {
+      var p = Array.from(gesture.pts.values());
+      gesture.startDist = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1;
+      gesture.startZoom = view.zoom;
+    } else if (gesture.pts.size === 1) {
+      gesture.panning = true;
+      gesture.px = ev.clientX; gesture.py = ev.clientY;
+      els.chain.classList.add('is-dragging');
+    }
+  }
+  function boardPointerMove(ev) {
+    if (!gesture.pts.has(ev.pointerId)) return;
+    gesture.pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    if (gesture.pts.size >= 2) {
+      var p = Array.from(gesture.pts.values());
+      var dist = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1;
+      view.zoom = Math.max(0.8, Math.min(3, gesture.startZoom * (dist / gesture.startDist)));
+      applyView();
+    } else if (gesture.panning) {
+      view.panX += ev.clientX - gesture.px;
+      view.panY += ev.clientY - gesture.py;
+      gesture.px = ev.clientX; gesture.py = ev.clientY;
+      applyView();
+    }
+  }
+  function boardPointerUp(ev) {
+    gesture.pts.delete(ev.pointerId);
+    if (gesture.pts.size === 0) {
+      gesture.panning = false;
+      els.chain.classList.remove('is-dragging');
+      if (ev.type === 'pointerup' && Math.abs(view.panX) < 3 && Math.abs(view.panY) < 3) {
+        var now = Date.now();
+        if (now - gesture.lastTap < 320) { resetView(); gesture.lastTap = 0; }
+        else gesture.lastTap = now;
+      }
     }
   }
 
@@ -1595,26 +1782,23 @@ svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke
     loss: '<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>',
     tie: '<svg viewBox="0 0 24 24"><path d="M7 10h10M7 14h10"/></svg>'
   };
+
   function showRoundSheet() {
     if (!state || !state.roundResult) return;
     var r = state.roundResult;
     var meWin = r.winner === 0;
     var tie = r.winner === null || r.winner === undefined;
     var match = state.phase === 'matchOver';
-    var me = nameOf(0), cpu = nameOf(1);
+    var cpu = nameOf(1);
 
     els.resultBadge.classList.remove('is-loss', 'is-tie');
     if (tie) els.resultBadge.classList.add('is-tie');
     else if (!meWin) els.resultBadge.classList.add('is-loss');
     els.resultBadge.innerHTML = tie ? ICONS.tie : (meWin ? ICONS.win : ICONS.loss);
 
-    if (match) {
-      els.resultTitle.textContent = meWin ? 'كسبت الماتش!' : (state.mode === 'cpu' ? 'أحمد كسب الماتش' : cpu + ' كسب الماتش');
-    } else if (tie) {
-      els.resultTitle.textContent = 'تعادل';
-    } else {
-      els.resultTitle.textContent = meWin ? 'كسبت الجولة' : (state.mode === 'cpu' ? 'أحمد كسب الجولة' : cpu + ' كسب الجولة');
-    }
+    if (match) els.resultTitle.textContent = meWin ? 'كسبت الماتش!' : (state.mode === 'cpu' ? 'أحمد كسب الماتش' : cpu + ' كسب الماتش');
+    else if (tie) els.resultTitle.textContent = 'تعادل';
+    else els.resultTitle.textContent = meWin ? 'كسبت الجولة' : (state.mode === 'cpu' ? 'أحمد كسب الجولة' : cpu + ' كسب الجولة');
 
     var why;
     if (r.type === 'blocked') {
@@ -1623,7 +1807,7 @@ svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke
     } else {
       var loserTotal = r.winner === 0 ? r.totals[1] : r.totals[0];
       why = meWin ? 'خلصت أحجارك — ' + cpu + ' كان معاه ' + ar(loserTotal) + ' نقطة'
-                  : (state.mode === 'cpu' ? 'أحمد' : cpu) + ' خلص أحجاره — كان معاك ' + ar(loserTotal) + ' نقطة';
+        : (state.mode === 'cpu' ? 'أحمد' : cpu) + ' خلص أحجاره — كان معاك ' + ar(loserTotal) + ' نقطة';
       if (tie) why = 'خلصت الجولة';
     }
     els.resultWhy.textContent = why;
@@ -1635,39 +1819,35 @@ svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke
     els.btnNext.textContent = match ? 'لعبة جديدة' : 'الجولة الجاية';
     els.sheetRound.hidden = false;
 
-    if (match) { if (meWin) sfx('win'); else sfx('lose'); }
+    if (match) { meWin ? sfx('win') : sfx('lose'); }
     else if (meWin) sfx('win');
     else if (tie) sfx('pass');
     else sfx('lose');
   }
 
   function hideSheet(el) { el.hidden = true; }
-  function hideStart() { els.screenStart.hidden = true; startShown = false; }
+  function hideStart() { els.screenStart.hidden = true; }
   function showStart() {
-    startShown = true;
     els.screenStart.hidden = false;
     els.resume.hidden = !hasSavedGame();
     if (hasSavedGame()) {
-      var c = E.tileCounts(state);
       els.resumeDesc.textContent = 'جولة ' + ar(state.round) + ' · أنت ' + ar(state.scores[0]) + ' × ' + ar(state.scores[1]) + ' ' + nameOf(1);
     }
   }
-
   function nextRound() {
     hideSheet(els.sheetRound);
     if (state.phase === 'matchOver') { startGame(state.mode); return; }
     E.nextRound(state);
     selected = null;
     cpuBusy = false;
+    resetView();
     render();
     if (state.mode === 'cpu' && state.turn === 1) cpuTurn();
   }
 
   /* ---------------- storage ---------------- */
   function save() {
-    try {
-      localStorage.setItem(STORE, JSON.stringify({ state: state, sound: soundOn, at: Date.now() }));
-    } catch (e) {}
+    try { localStorage.setItem(STORE, JSON.stringify({ state: state, sound: soundOn, at: Date.now() })); } catch (e) {}
   }
   function load() {
     try {
@@ -1678,9 +1858,7 @@ svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke
       return data;
     } catch (e) { return null; }
   }
-  function hasSavedGame() {
-    return !!(state && state.phase);
-  }
+  function hasSavedGame() { return !!(state && state.phase); }
 
   /* ---------------- images ---------------- */
   function probeImage(el, list, cls, asVar) {
@@ -1713,33 +1891,31 @@ svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke
       soundOn = saved.sound !== false;
       state = saved.state;
       if (state.phase === 'playing') {
-        hideStart();
-        render();
+        hideStart(); render();
         if (state.mode === 'cpu' && state.turn === 1) cpuTurn();
-      } else {
-        render();
-        showStart();
-        showRoundSheet();
-      }
-    } else {
-      showStart();
-    }
+      } else { render(); showStart(); showRoundSheet(); }
+    } else { showStart(); }
     els.btnSound.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
     if (state) render();
 
-    /* wire up */
-    els.hand.addEventListener('click', function (ev) {
-      var el = ev.target.closest('.tile');
-      if (el) onTileTap(el.getAttribute('data-id'), el);
-    });
+    /* drag & drop */
+    els.hand.addEventListener('pointerdown', onHandPointerDown);
+    els.hand.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+    /* board gestures */
+    els.chainScroll.addEventListener('pointerdown', boardPointerDown);
+    els.chainScroll.addEventListener('pointermove', boardPointerMove);
+    els.chainScroll.addEventListener('pointerup', boardPointerUp);
+    els.chainScroll.addEventListener('pointercancel', boardPointerUp);
+
+    /* tapping an end chip still works after a tap-select */
     els.chain.addEventListener('click', function (ev) {
-      var el = ev.target.closest('.end');
-      if (!el || !selected) return;
-      var end = el.getAttribute('data-end');
+      var chip = ev.target.closest('.end');
+      if (!chip || !selected) return;
+      var end = chip.getAttribute('data-end');
       if (selected.ends.indexOf(end) < 0) return;
       place(selected.id, end);
     });
-    els.action.addEventListener('click', onAction);
     [els.chooseL, els.chooseR].forEach(function (b) {
       b.addEventListener('click', function () {
         if (!selected) return;
@@ -1748,13 +1924,29 @@ svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke
         place(selected.id, end);
       });
     });
+
+    els.action.addEventListener('click', function () {
+      if (!isHumanTurn()) return;
+      var p = state.turn;
+      if (E.canPlay(state, p)) { toast('عندك حجر ينفع تلعبه'); return; }
+      if (state.boneyard.length) {
+        var r = E.draw(state, p);
+        if (r.ok) { sfx('draw'); render(); if (E.canPlay(state, p)) toast('سحبت حجر ينفع — العبه'); }
+        return;
+      }
+      var pr = E.pass(state, p);
+      if (pr.ok) {
+        sfx('pass'); render();
+        if (state.phase !== 'playing') { setTimeout(showRoundSheet, 420); return; }
+        afterMove();
+      }
+    });
     els.btnNext.addEventListener('click', nextRound);
 
     $('mode-cpu').addEventListener('click', function () { sfx('tap'); startGame('cpu'); });
     $('mode-two').addEventListener('click', function () { sfx('tap'); startGame('two'); });
     els.resume.addEventListener('click', function () {
-      hideStart();
-      render();
+      hideStart(); render();
       if (state.phase !== 'playing') showRoundSheet();
       else if (state.mode === 'cpu' && state.turn === 1) cpuTurn();
     });
@@ -1772,29 +1964,36 @@ svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke
     els.btnSound.addEventListener('click', function () {
       soundOn = !soundOn;
       els.btnSound.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
-      if (soundOn) { sfx('pick'); }
+      if (soundOn) sfx('pick');
       save();
     });
     document.addEventListener('visibilitychange', function () { if (document.hidden) save(); });
+    window.addEventListener('resize', function () { if (state) fitChain(); });
+    window.addEventListener('orientationchange', function () { setTimeout(function () { if (state) { resetView(); render(); } }, 250); });
 
-    /* first touch unlocks audio on iOS */
-    var unlock = function () { ctx(); document.removeEventListener('touchstart', unlock); document.removeEventListener('click', unlock); };
+    var unlock = function () {
+      ctx();
+      document.removeEventListener('touchstart', unlock);
+      document.removeEventListener('click', unlock);
+    };
     document.addEventListener('touchstart', unlock, { passive: true });
     document.addEventListener('click', unlock);
   }
 
-  /* debug/test hook: reads and loads state, never used by the UI itself */
+  /* debug/test hook */
   window.__domino = {
     engine: E,
     get state() { return state; },
     get selected() { return selected; },
+    get view() { return view; },
     load: function (s) {
       state = s; selected = null; cpuBusy = false;
       hideStart(); hideSheet(els.sheetRound);
-      render();
+      resetView(); render();
       if (state.mode === 'cpu' && state.turn === 1) cpuTurn();
     },
     render: render,
+    fitChain: fitChain,
     hasSavedGame: hasSavedGame
   };
 
